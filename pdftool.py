@@ -104,32 +104,65 @@ BANNER = r"""
 """
 
 CORNERS_ART = r"""
- +------------------------------------------------+
- | TL                                      TR     |
- |                                                |
- |                 VISTA DE PAGINA                |
- |                                                |
- | BL                                      BR     |
- +------------------------------------------------+
-   tl = arriba izquierda     tr = arriba derecha
-   bl = abajo izquierda      br = abajo derecha
+ GRILLA DE POSICION 5x5  (rFcC: F=fila 1-5 arriba->abajo, C=columna 1-5 izq->der)
+
+ +-----------+-----------+-----------+-----------+-----------+
+ |   r1c1    |   r1c2    |   r1c3    |   r1c4    |   r1c5    |  <- fila 1  ARRIBA
+ +-----------+-----------+-----------+-----------+-----------+
+ |   r2c1    |   r2c2    |   r2c3    |   r2c4    |   r2c5    |  <- fila 2
+ +-----------+-----------+-----------+-----------+-----------+
+ |   r3c1    |   r3c2    |   r3c3    |   r3c4    |   r3c5    |  <- fila 3  MEDIO
+ +-----------+-----------+-----------+-----------+-----------+
+ |   r4c1    |   r4c2    |   r4c3    |   r4c4    |   r4c5    |  <- fila 4
+ +-----------+-----------+-----------+-----------+-----------+
+ |   r5c1    |   r5c2    |   r5c3    |   r5c4    |   r5c5    |  <- fila 5  ABAJO
+ +-----------+-----------+-----------+-----------+-----------+
+     izq       ctr-izq    centro    ctr-der       der
+
+ Alias clasicos: tl=r1c1  tr=r1c5  bl=r5c1  br=r5c5
 """
 
 STAMP_ART = r"""
- +------------------------------------------------+
- |                                      000123    |  <- numero
- |                                                |
- |                                                |
- |                                                |
- |                         [ firma transparente ] |  <- firma
- +------------------------------------------------+
+ Modo combinado: FOLIO [N] + FIRMA [F]. Elige la posicion de cada uno en la grilla 5x5.
+ Ejemplo por defecto: folio en r1c5 (arriba-der), firma en r5c5 (abajo-der).
+
+ +-----------+-----------+-----------+-----------+-----------+
+ |   r1c1    |   r1c2    |   r1c3    |   r1c4    |**FOLIO**  |  <- r1c5
+ +-----------+-----------+-----------+-----------+-----------+
+ |   r2c1    |   r2c2    |   r2c3    |   r2c4    |   r2c5    |
+ +-----------+-----------+-----------+-----------+-----------+
+ |   r3c1    |   r3c2    | (centro)  |   r3c4    |   r3c5    |  <- r3c3
+ +-----------+-----------+-----------+-----------+-----------+
+ |   r4c1    |   r4c2    |   r4c3    |   r4c4    |   r4c5    |
+ +-----------+-----------+-----------+-----------+-----------+
+ |   r5c1    |   r5c2    |   r5c3    |   r5c4    |**FIRMA**  |  <- r5c5
+ +-----------+-----------+-----------+-----------+-----------+
 """
 
 CORNER_MAP = {
-    "tl": "arriba izquierda",
-    "tr": "arriba derecha",
-    "bl": "abajo izquierda",
-    "br": "abajo derecha",
+    # --- Grilla 5x5: rFcC  (F = fila 1=arriba..5=abajo, C = columna 1=izq..5=der) ---
+    "r1c1": "arriba-izquierda",     "r1c2": "arriba-cuarto-izq",  "r1c3": "arriba-centro",
+    "r1c4": "arriba-cuarto-der",    "r1c5": "arriba-derecha",
+    "r2c1": "2da-fila-izquierda",   "r2c2": "2da-fila-cuarto-izq", "r2c3": "2da-fila-centro",
+    "r2c4": "2da-fila-cuarto-der",  "r2c5": "2da-fila-derecha",
+    "r3c1": "medio-izquierda",      "r3c2": "medio-cuarto-izq",   "r3c3": "centro-exacto",
+    "r3c4": "medio-cuarto-der",     "r3c5": "medio-derecha",
+    "r4c1": "4ta-fila-izquierda",   "r4c2": "4ta-fila-cuarto-izq", "r4c3": "4ta-fila-centro",
+    "r4c4": "4ta-fila-cuarto-der",  "r4c5": "4ta-fila-derecha",
+    "r5c1": "abajo-izquierda",      "r5c2": "abajo-cuarto-izq",   "r5c3": "abajo-centro",
+    "r5c4": "abajo-cuarto-der",     "r5c5": "abajo-derecha",
+    # --- Alias clasicos (compatibilidad) ---
+    "tl": "arriba-izquierda  (= r1c1)",
+    "tr": "arriba-derecha    (= r1c5)",
+    "bl": "abajo-izquierda   (= r5c1)",
+    "br": "abajo-derecha     (= r5c5)",
+}
+
+_CORNER_ALIASES: dict[str, str] = {
+    "tl": "r1c1",
+    "tr": "r1c5",
+    "bl": "r5c1",
+    "br": "r5c5",
 }
 
 FONT_SIZE_DEFAULT = 13
@@ -343,9 +376,78 @@ def ask_path(message: str, must_exist: bool = True, is_dir: bool = False) -> Pat
         return path
 
 
-def ask_corner(default: str = "tr") -> str:
-    console.print(Panel(CORNERS_ART, title="Elige una esquina", border_style="magenta"))
-    return Prompt.ask("Esquina", choices=["tl", "tr", "bl", "br"], default=default)
+def render_position_grid(selected: str | None = None) -> str:
+    """Genera una grilla ASCII 5x5 con la posicion seleccionada marcada con **."""
+    sel_key = _CORNER_ALIASES.get(selected or "", selected or "")
+    row_labels = {
+        1: "fila 1  ARRIBA",
+        2: "fila 2        ",
+        3: "fila 3  MEDIO ",
+        4: "fila 4        ",
+        5: "fila 5  ABAJO ",
+    }
+    sep = " +-----------+-----------+-----------+-----------+-----------+"
+    lines = [
+        " Posicion en la pagina PDF  (rFcC: F=fila 1-5 top->bot, C=columna 1-5 izq->der)",
+        sep,
+    ]
+    for row in range(1, 6):
+        cells = []
+        for col in range(1, 6):
+            code = f"r{row}c{col}"
+            if code == sel_key:
+                cells.append(f"** {code} ** ")  # 11 chars visuales
+            else:
+                cells.append(f"   {code}    ")  # 11 chars visuales
+        line = " |" + "|".join(cells) + f"|  <- {row_labels[row]}"
+        lines.append(line)
+        lines.append(sep)
+    lines += [
+        "     izq       ctr-izq    centro    ctr-der      der",
+        " Alias validos: tl=r1c1  tr=r1c5  bl=r5c1  br=r5c5",
+    ]
+    return "\n".join(lines)
+
+
+def render_stamp_art(number_corner: str | None = None, signature_corner: str | None = None) -> str:
+    """Genera la grilla 5x5 mostrando donde quedaran el FOLIO [N] y la FIRMA [F]."""
+    n_key = _CORNER_ALIASES.get(number_corner or "", number_corner or "")
+    s_key = _CORNER_ALIASES.get(signature_corner or "", signature_corner or "")
+    sep = " +-----------+-----------+-----------+-----------+-----------+"
+    row_labels = {1: "ARRIBA", 2: "      ", 3: "MEDIO ", 4: "      ", 5: "ABAJO "}
+    lines = [" Posicion del FOLIO [N] y la FIRMA [F] en la pagina:", sep]
+    for row in range(1, 6):
+        cells = []
+        for col in range(1, 6):
+            code = f"r{row}c{col}"
+            if code == n_key and code == s_key:
+                cells.append("** N+F  ** ")  # 11 chars
+            elif code == n_key:
+                cells.append("** FOLIO** ")  # 11 chars
+            elif code == s_key:
+                cells.append("** FIRMA** ")  # 11 chars
+            else:
+                cells.append(f"   {code}    ")  # 11 chars
+        line = " |" + "|".join(cells) + f"|  {row_labels[row]}"
+        lines.append(line)
+        lines.append(sep)
+    lines.append("     izq       ctr-izq    centro    ctr-der      der")
+    return "\n".join(lines)
+
+
+def ask_corner(default: str = "r1c5") -> str:
+    console.print(Panel(render_position_grid(default), title="[bold]Elige la posicion[/bold]", border_style="magenta"))
+    while True:
+        raw = Prompt.ask("Posicion [dim](rFcC  o alias tl/tr/bl/br)[/dim]", default=default)
+        raw = raw.strip().lower()
+        if raw in CORNER_MAP:
+            console.print(Panel(
+                render_position_grid(raw),
+                title=f"[bold green]Seleccionado: {raw}  —  {CORNER_MAP[raw]}[/bold green]",
+                border_style="green",
+            ))
+            return raw
+        err(f"Posicion invalida '{raw}'. Ingresa rFcC (F y C del 1 al 5) o alias: tl, tr, bl, br.")
 
 
 def ask_float(message: str, default: float) -> float:
@@ -418,15 +520,17 @@ def corner_xy(
 ) -> tuple[float, float]:
     if x is not None and y is not None:
         return x, y
-    if corner == "tl":
-        return margin, margin
-    if corner == "tr":
-        return rect.width - margin - width, margin
-    if corner == "bl":
-        return margin, rect.height - margin - height
-    if corner == "br":
-        return rect.width - margin - width, rect.height - margin - height
-    raise ValueError(f"Esquina invalida: {corner!r}")
+    key = _CORNER_ALIASES.get(corner, corner)
+    match_obj = re.match(r"^r([1-5])c([1-5])$", key)
+    if not match_obj:
+        raise ValueError(f"Posicion invalida: {corner!r}. Usa rFcC (F=1-5, C=1-5) o alias tl/tr/bl/br.")
+    row = int(match_obj.group(1))
+    col = int(match_obj.group(2))
+    x_range = max(0.0, rect.width - 2.0 * margin - width)
+    y_range = max(0.0, rect.height - 2.0 * margin - height)
+    px = margin + x_range * (col - 1) / 4.0
+    py = margin + y_range * (row - 1) / 4.0
+    return px, py
 
 
 def add_number_to_page(
@@ -1551,7 +1655,7 @@ def cmd_stamp(
     console.print(describe_numbering(total, reverse, start, digits))
     console.print(
         Panel(
-            STAMP_ART
+            render_stamp_art(number_corner, signature_corner)
             + f"\nNumero: {CORNER_MAP[number_corner]} | Firma: {CORNER_MAP[signature_corner]} | Escala firma: {signature_scale} | Color folio: {number_color} | Escala folio: {number_scale}",
             title="Modo combinado: numerar + firmar",
             border_style="green",
@@ -1895,7 +1999,106 @@ def interactive_number() -> None:
     cmd_number(src, output, corner=corner, digits=digits, reverse=reverse, start=start, color=number_color, number_scale=number_scale)
 
 
+def cmd_sign_folder(
+    input_dir: Path,
+    signature: Path,
+    output_dir: Path | None = None,
+    corner: str = "br",
+    width: float = DEFAULT_SIGNATURE_WIDTH,
+    height: float = DEFAULT_SIGNATURE_HEIGHT,
+    scale: float = 1.0,
+    pages_spec: str | None = None,
+    recursive: bool = True,
+) -> list[Path]:
+    pdfs = discover_pdfs(input_dir, recursive=recursive)
+    if not pdfs:
+        raise ValueError(f"No se encontraron PDFs en: {input_dir}")
+    if not signature.exists():
+        raise FileNotFoundError(f"No existe la firma: {signature}")
+    signature_bytes = signature.read_bytes()
+    out_root = output_dir or input_dir
+    out_root.mkdir(parents=True, exist_ok=True)
+    produced: list[Path] = []
+    failures: list[tuple[Path, Exception]] = []
+    with Progress(
+        SpinnerColumn(), TextColumn("{task.description}"), BarColumn(),
+        TextColumn("{task.completed}/{task.total}"), TimeElapsedColumn(),
+        console=console,
+    ) as progress:
+        task = progress.add_task("Firmando PDFs", total=len(pdfs))
+        for pdf in pdfs:
+            try:
+                if output_dir is not None:
+                    rel = pdf.relative_to(input_dir)
+                    dest = output_dir / rel
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                else:
+                    dest = out_path(pdf, "_firmado")
+                doc = fitz.open(pdf)
+                total = len(doc)
+                target = set(parse_pages(pages_spec, total))
+                xref = 0
+                for index in range(total):
+                    if index in target:
+                        xref = add_signature_to_page(
+                            doc[index], signature_bytes, xref, corner, width, height, scale
+                        )
+                save_pdf(doc, dest, fast_overlay=True)
+                doc.close()
+                produced.append(dest)
+            except Exception as exc:
+                failures.append((pdf, exc))
+            progress.advance(task)
+    table = Table(title="Firma en carpeta", box=box.ROUNDED, border_style="cyan")
+    table.add_column("Archivo origen", style="cyan")
+    table.add_column("Salida", style="green")
+    for src_pdf, dest_pdf in zip(pdfs, produced):
+        table.add_row(src_pdf.name, str(dest_pdf))
+    console.print(table)
+    ok(f"PDFs firmados: {len(produced)}")
+    if output_dir:
+        show_file("Carpeta de salida", output_dir)
+    if failures:
+        for failed_pdf, exc in failures:
+            warn(f"No se pudo firmar {failed_pdf.name}: {type(exc).__name__}: {exc}")
+        raise RuntimeError(f"Fallaron {len(failures)} de {len(pdfs)} firmas")
+    return produced
+
+
 def interactive_sign() -> None:
+    mode = Prompt.ask(
+        "Modo de firma",
+        choices=["archivo", "carpeta"],
+        default="archivo",
+    )
+    if mode == "carpeta":
+        input_dir = ask_path("Carpeta con PDFs", is_dir=True)
+        signature = ask_path("Imagen de firma")
+        recursive = Confirm.ask("Buscar tambien en subcarpetas", default=True)
+        corner = ask_corner("br")
+        scale = ask_float("Escala de firma", 1.0)
+        pages = Prompt.ask("Paginas a firmar", default="all")
+        pages_spec = None if pages.lower() in ("all", "todas", "*") else pages
+        use_output_dir = Confirm.ask("Guardar firmados en una carpeta destino separada", default=True)
+        output_dir = (
+            Path(Prompt.ask("Carpeta de salida", default=str(input_dir / "firmados")))
+            if use_output_dir
+            else None
+        )
+        console.print(
+            Panel(
+                f"Carpeta: [cyan]{input_dir}[/cyan]\n"
+                f"Firma: [yellow]{CORNER_MAP[corner]}[/yellow] | escala: {scale}\n"
+                f"Paginas: {pages}\n"
+                f"Subcarpetas: {'si' if recursive else 'no'}\n"
+                f"Salida: [green]{output_dir or 'junto a cada PDF (_firmado)'}[/green]",
+                title="Revisar antes de ejecutar",
+                border_style="yellow",
+            )
+        )
+        if Confirm.ask("Aplicar ahora", default=True):
+            cmd_sign_folder(input_dir, signature, output_dir, corner=corner, scale=scale, pages_spec=pages_spec, recursive=recursive)
+        return
     src = ask_path("PDF a firmar")
     signature = ask_path("Imagen de firma")
     corner = ask_corner("br")
