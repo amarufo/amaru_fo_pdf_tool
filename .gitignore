@@ -19,6 +19,9 @@ audit_linux_output/
 *_paginas/
 *_partes/
 *_imagenes/.venv/lib/python3.13/site-packages/torch/lib/libtorch_cpu.so
+
+.venv
+
 .venv/lib/python3.13/site-packages/torch/lib/libtorch_cuda.so
 .venv/lib/python3.13/site-packages/nvidia/nccl/lib/libnccl.so.2
 .venv/lib/python3.13/site-packages/nvidia/cudnn/lib/libcudnn_engines_precompiled.so.9
