@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "amaru-pdftool"
+dynamic = ["version"]
+description = "Suite CLI en español para trabajar con PDFs: foliar, firmar, unir, censurar, OCR y Markdown para IA"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "amaru_fo" }]
+keywords = ["pdf", "cli", "ocr", "folio", "firma", "markdown"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "Natural Language :: Spanish",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Office/Business",
+]
+dependencies = ["pymupdf>=1.26.1", "rich>=13.7", "markdown-it-py>=3.0"]
+
+[project.optional-dependencies]
+ai = ["pymupdf4llm>=0.0.20"]
+docling = ["docling>=2.0"]
+marker = ["marker-pdf>=1.0"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+pdftool = "amaru_pdftool.cli:main"
+
+[project.urls]
+Homepage = "https://amarufo.github.io/PAGE-AIP/"
+Repository = "https://github.com/amarufo/amaru_fo_pdf_tool"
+
+[tool.setuptools.dynamic]
+version = { attr = "amaru_pdftool.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "tests"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B905"]

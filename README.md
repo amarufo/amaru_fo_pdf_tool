@@ -1,216 +1,248 @@
-# amaru_fo PDF TOOL AMARU
+# amaru_fo PDF Tool
 
-Suite CLI visual para trabajar con PDFs en Windows y Linux: numerar, firmar, unir, dividir, proteger, convertir a texto y generar salidas Markdown/JSON para agentes IA.
+Herramientas para trabajar con PDFs desde la terminal, en español, para Linux y Windows: foliar y firmar expedientes,
+unir, dividir, censurar datos, reconocer texto (OCR) y convertir documentos a Markdown para IA.
 
-- Pagina del autor: <https://amarufo.github.io/PAGE-AIP/>
-- GitHub: <https://github.com/amarufo>
-- Contacto: amaruf9523@gmail.com
+Todo se procesa en tu equipo; tus documentos no se suben a ningún servicio.
 
-## Que hace
+![Menú de pdftool](docs/menu.svg)
 
-PDF TOOL AMARU esta pensado para trabajo documental de oficina y expedientes: puedes abrir un menu guiado o usar comandos directos. Las funciones principales son:
+## Instalación
 
-- Foliar y firmar PDFs con vista previa.
-- Unir, dividir, extraer, insertar, rotar y eliminar paginas.
-- Agregar marca de agua, editar metadatos, proteger o reconstruir PDFs.
-- Convertir PDFs a imagenes e imagenes a PDF.
-- Convertir PDF/DOCX a TXT basico.
-- Convertir documentos a Markdown y JSON para IA con deteccion automatica de motor.
+No hace falta ser administrador. Necesitas Python 3.10 o superior (en Windows, el instalador puede instalarlo).
 
-## Cambios recientes
-
-- Nueva opcion 24: conversion a Markdown/JSON con `auto`, `pymupdf4llm`, `docling` o `marker`.
-- Mejor OCR para PDFs escaneados: Docling ahora usa Tesseract con idioma `spa` cuando detecta que el PDF no tiene capa de texto.
-- Nuevo backend `pymupdf4llm`: rapido, ligero y recomendado para PDFs digitales.
-- `convert-ai` ahora acepta `--ocr auto|on|off` y `--lang spa`.
-- Instaladores actualizados por bloques: base, OCR/desbloqueo, IA MIT y Marker GPL-3.
-- `run_pdftool.bat` detecta una instalacion existente en `%LOCALAPPDATA%\AmaruFoPdfTool` antes de reinstalar.
-- Documentacion consolidada en este README; los documentos antiguos fueron retirados.
-
-## Instalacion rapida
-
-### Windows
-
-1. Descarga o clona este repositorio.
-2. Doble clic en `run_pdftool.bat`.
-3. Si no hay instalacion previa, el BAT abre `install_windows.bat` automaticamente.
-4. El instalador crea el entorno en `%LOCALAPPDATA%\AmaruFoPdfTool` y un acceso directo en el Escritorio.
-
-Tambien puedes ejecutar directamente `install_windows.bat`.
-
-El instalador intenta encontrar Python; si no existe, prueba instalarlo con `winget`. Para OCR en Windows recomienda Tesseract UB-Mannheim: <https://github.com/UB-Mannheim/tesseract>.
-
-### Linux
+**Linux**
 
 ```bash
-chmod +x install_linux.sh run_pdftool.sh
-./run_pdftool.sh
+curl -fsSL https://raw.githubusercontent.com/amarufo/amaru_fo_pdf_tool/main/install.sh | bash
 ```
 
-Si no existe `.venv/`, `run_pdftool.sh` ejecuta el instalador Linux y luego abre el menu.
+**Windows** (PowerShell)
 
-En Debian/Ubuntu, si falta `venv`:
+```powershell
+irm https://raw.githubusercontent.com/amarufo/amaru_fo_pdf_tool/main/install.ps1 | iex
+```
+
+Si ya descargaste el repositorio:
 
 ```bash
-sudo apt install python3 python3-venv python3-pip
+./install.sh                                              # Linux
+powershell -ExecutionPolicy Bypass -File install.ps1      # Windows
 ```
 
-Para OCR del sistema:
+| Linux              | Windows         | Efecto                                        |
+| ------------------ | --------------- | --------------------------------------------- |
+| `--yes`            | `-Yes`          | No preguntar: base, Markdown y OCR en español |
+| `--minimal`        | `-Minimal`      | Solo la base                                  |
+| `--docling`        | `-Docling`      | Agregar Docling (varios GB)                   |
+| `--marker`         | `-Marker`       | Agregar Marker (GPL-3, varios GB)             |
+| `--lang "spa eng"` | `-Lang spa,eng` | Idiomas OCR                                   |
+| `--uninstall`      | `-Uninstall`    | Desinstalar                                   |
+
+Repite la instalación para actualizar. Para revisar el estado: `pdftool doctor`.
+
+## Uso
 
 ```bash
-sudo apt install tesseract-ocr tesseract-ocr-spa
+pdftool                                   # menú interactivo
+pdftool merge caratula.pdf anexos/        # una herramienta directa
+pdftool merge --help                      # opciones y ejemplo
+pdftool organizar unir                    # ver una rama del catálogo
+pdftool list firma                        # buscar herramientas
 ```
 
-## Uso basico
+En el menú puedes escribir un número, el nombre de la herramienta o una palabra para buscarla. Al pedir un archivo
+muestra los de tu carpeta de trabajo; también puedes arrastrarlo a la terminal. `<` vuelve atrás.
 
-Menu interactivo:
+### Ejemplos
 
 ```bash
-./run_pdftool.sh
+# Expediente completo: unir una carpeta, foliar de atrás hacia adelante y firmar
+pdftool folder-stamp expediente/ --signature firma.png --reverse -o final.pdf
+
+# Censurar DNI y correos de forma definitiva
+pdftool redact acta.pdf --preset dni,email
+
+# Escaneo a PDF buscable, y documentos a Markdown
+pdftool ocr-pdf escaneo.pdf
+pdftool convert-ai documentos/ --recursive --formats md
+
+# Aplicar una herramienta a todos los PDFs de una carpeta
+pdftool batch compress escaneos/ -o livianos/ --level media
+
+# Para scripts
+pdftool --json info documento.pdf
 ```
 
-CLI directa:
+### Páginas y posiciones
+
+- **Páginas**: `1,3,5` · `2-7` · `-5` · `10-` · `5-1` (inverso) · `pares` · `impares` · `fin` · `todas`
+- **Posiciones**: cuadrícula de `r1c1` (arriba izquierda) a `r5c5` (abajo derecha), o `tl tc tr c bl bc br`
+
+### Carpetas de trabajo
+
+Sin `-o`, el resultado se guarda junto al original con un nombre nuevo, sin sobrescribir nada. Si indicas `-o`, ese
+archivo sí se reemplaza. `convert-ai`, `files-to-txt` y `office-to-pdf` usan el nombre del original y actualizan el
+resultado anterior.
 
 ```bash
-./.venv/bin/python pdftool.py --help
-./.venv/bin/python pdftool.py info documento.pdf
+pdftool config set workdir ~/Expedientes         # dónde buscar los archivos
+pdftool config set output_dir ~/PDFs-listos      # dónde guardar los resultados
+pdftool config                                   # ver la configuración
 ```
 
-El banner indica que componentes opcionales estan disponibles:
+También con `PDFTOOL_WORKDIR`, `PDFTOOL_OUTPUT_DIR` y `PDFTOOL_LANG`. Para no escribir la clave de `protect` en el
+comando, omítela (la pide oculta) o usa `PDFTOOL_PASSWORD`.
+
+## Herramientas
+
+El catálogo tiene tres niveles: categoría, grupo y herramienta.
+
+### Foliar y firmar (`foliar`)
+
+| Grupo         | Herramienta    | Para qué sirve                             |
+| ------------- | -------------- | ------------------------------------------ |
+| Numeración    | `number`       | Numerar (foliar) páginas                   |
+| Firma         | `sign`         | Insertar firma o sello en un PDF           |
+|               | `sign-folder`  | Firmar todos los PDFs de una carpeta       |
+| Folio + firma | `stamp`        | Numerar y firmar en una sola acción        |
+|               | `folder-stamp` | Unir una carpeta, foliar y firmar          |
+|               | `preview`      | Muestra PNG de cómo quedarán folio y firma |
+
+### Organizar páginas (`organizar`)
+
+| Grupo             | Herramienta       | Para qué sirve                                             |
+| ----------------- | ----------------- | ---------------------------------------------------------- |
+| Unir              | `merge`           | Unir varios PDFs o una carpeta completa                    |
+|                   | `interleave`      | Intercalar dos PDFs (anversos y reversos escaneados)       |
+|                   | `insert`          | Insertar un PDF dentro de otro                             |
+|                   | `collect-pdfs`    | Copiar los PDFs de una carpeta con prefijo numérico        |
+| Dividir           | `split`           | Dividir cada N páginas o por rangos                        |
+|                   | `split-bookmarks` | Dividir por marcadores (capítulos)                         |
+|                   | `split-size`      | Dividir en partes con peso máximo (correo, mesa de partes) |
+|                   | `extract`         | Extraer o reordenar páginas de uno o varios PDFs           |
+| Ordenar y depurar | `reverse`         | Invertir el orden de las páginas                           |
+|                   | `delete-pages`    | Eliminar páginas                                           |
+|                   | `remove-blank`    | Detectar y eliminar páginas en blanco                      |
+|                   | `insert-blank`    | Insertar páginas en blanco                                 |
+
+### Editar y maquetar (`editar`)
+
+| Grupo      | Herramienta     | Para qué sirve                                       |
+| ---------- | --------------- | ---------------------------------------------------- |
+| Página     | `rotate`        | Rotar páginas                                        |
+|            | `crop`          | Recortar márgenes (en mm o automático)               |
+|            | `resize`        | Normalizar el tamaño de papel (A4, carta, oficio...) |
+|            | `nup`           | Varias páginas por hoja (2, 4, 6, 8, 9 o 16)         |
+|            | `booklet`       | Folleto para imprimir a doble cara y doblar          |
+| Marcas     | `watermark`     | Marca de agua de texto a cualquier ángulo            |
+|            | `stamp-image`   | Colocar un logo o sello en las páginas               |
+|            | `header-footer` | Encabezado o pie con número, total, fecha o archivo  |
+|            | `highlight`     | Resaltar todas las apariciones de un texto           |
+| Estructura | `metadata`      | Editar título, autor, asunto y palabras clave        |
+|            | `toc`           | Ver o exportar los marcadores (índice)               |
+|            | `toc-set`       | Crear marcadores desde un archivo de texto           |
+|            | `flatten`       | Aplanar formularios y anotaciones (quedan fijos)     |
+
+### Convertir (`convertir`)
+
+| Grupo     | Herramienta      | Para qué sirve                                        |
+| --------- | ---------------- | ----------------------------------------------------- |
+| Desde PDF | `totxt`          | PDF a texto, con OCR automático en páginas escaneadas |
+|           | `files-to-txt`   | Word y PDF a texto, por archivos o carpetas           |
+|           | `pdf-to-images`  | Páginas a imágenes PNG, JPG o SVG                     |
+|           | `extract-images` | Extraer las imágenes incrustadas                      |
+|           | `extract-tables` | Tablas a CSV (compatible con Excel)                   |
+| Hacia PDF | `images-to-pdf`  | Crear un PDF desde imágenes                           |
+|           | `text-to-pdf`    | TXT, Markdown o HTML a PDF                            |
+|           | `office-to-pdf`  | Word, Excel, PowerPoint u ODF a PDF (usa LibreOffice) |
+| OCR e IA  | `ocr-pdf`        | Volver buscable un PDF escaneado                      |
+|           | `convert-ai`     | Documentos a Markdown/JSON para IA                    |
+
+### Seguridad y privacidad (`seguridad`)
+
+| Grupo      | Herramienta           | Para qué sirve                                                |
+| ---------- | --------------------- | ------------------------------------------------------------- |
+| Acceso     | `protect`             | Proteger con contraseña (AES-256)                             |
+|            | `unlock`              | Quitar contraseña o reconstruir un PDF restringido            |
+| Privacidad | `redact`              | Censurar texto de forma definitiva (DNI, correos, nombres...) |
+|            | `sanitize`            | Eliminar metadatos, scripts, adjuntos y datos ocultos         |
+| Adjuntos   | `attach`              | Adjuntar archivos dentro del PDF                              |
+|            | `extract-attachments` | Extraer los archivos adjuntos                                 |
+
+### Optimizar y reparar (`optimizar`)
+
+| Grupo        | Herramienta | Para qué sirve                                            |
+| ------------ | ----------- | --------------------------------------------------------- |
+| Peso y color | `compress`  | Reducir el peso del PDF                                   |
+|              | `grayscale` | Convertir a escala de grises                              |
+|              | `rasterize` | Convertir cada página en imagen (no editable ni copiable) |
+| Reparación   | `repair`    | Reparar un PDF dañado                                     |
+
+### Analizar (`analizar`)
+
+| Grupo       | Herramienta | Para qué sirve                        |
+| ----------- | ----------- | ------------------------------------- |
+| Inspección  | `info`      | Resumen completo del PDF              |
+|             | `fonts`     | Fuentes usadas y si están incrustadas |
+|             | `links`     | Listar enlaces web e internos         |
+| Búsqueda    | `search`    | Buscar texto y ver el contexto        |
+|             | `compare`   | Comparar dos versiones de un PDF      |
+| Formularios | `form-list` | Ver los campos de un formulario       |
+|             | `form-fill` | Rellenar un formulario                |
+
+## Límites que conviene conocer
+
+- **`redact`** elimina el texto y los píxeles de la zona censurada. En escaneos depende del OCR, que puede leer mal un
+  dato y dejarlo visible: revisa siempre el resultado.
+- **`crop`** solo oculta los márgenes; no borra su contenido.
+- **`sign`** inserta la imagen de una firma. No es una firma digital con certificado.
+- **`unlock`** necesita la contraseña si el PDF la pide para abrirse.
+- **`office-to-pdf`** requiere [LibreOffice](https://www.libreoffice.org).
+
+## Motores de `convert-ai`
+
+| Motor         | Cuándo conviene                     | Peso      |
+| ------------- | ----------------------------------- | --------- |
+| `pymupdf4llm` | PDFs digitales; rápido              | Ligero    |
+| `docling`     | Escaneos, tablas complejas y Office | Varios GB |
+| `marker`      | PDFs científicos; licencia GPL-3    | Varios GB |
+
+`auto` elige por archivo entre los instalados.
+
+## Desarrollo
+
+```bash
+python -m venv .venv && .venv/bin/pip install -e ".[ai,dev]"
+.venv/bin/pytest
+.venv/bin/ruff check .
+```
 
 ```text
-Motores -> pymupdf4llm: ON  Docling: ON  Marker: off  OCR: ON  pikepdf: ON
+src/amaru_pdftool/
+  registry.py     catálogo declarativo: categorías, grupos y parámetros
+  cli.py          línea de comandos generada desde el catálogo
+  menu.py         menú interactivo generado desde el catálogo
+  runner.py       valida entradas y calcula salidas
+  core/           documentos, páginas, posiciones y rutas
+  engines/        OCR, LibreOffice y motores IA
+  tools/          una función por herramienta, un archivo por categoría
+  ui/             consola, preguntas y vistas
 ```
 
-## Conversion IA a Markdown/JSON
+Para agregar una herramienta basta una función con `@tool(...)` en `tools/`: aparece sola en la CLI, el menú y la ayuda.
 
-La opcion 24 y el comando `convert-ai` generan Markdown y JSON utiles para lectura humana, busqueda y agentes IA. La seleccion `auto` decide asi:
+## Cambios en la versión 3
 
-- PDF escaneado sin capa de texto: usa Docling con OCR Tesseract.
-- PDF digital con texto: usa `pymupdf4llm` si esta instalado.
-- Si falta `pymupdf4llm`: cae a Docling.
-- Marker queda como opcion manual por su licencia GPL-3 y peso de modelos.
+- Los comandos y opciones de la versión 2 siguen funcionando, incluido `python pdftool.py ...`.
+- 33 herramientas nuevas, `-o` opcional, proceso por lotes y salida JSON.
+- El OCR ya no necesita instalar Tesseract, `pytesseract` ni `pikepdf`.
+- Se conservan el título y el autor de tus PDFs; antes se reemplazaban por la URL del proyecto.
 
-Ejemplos:
+## Licencias de terceros
 
-```bash
-# Automatico: recomendado
-./.venv/bin/python pdftool.py convert-ai documento.pdf --formats md,json
+PyMuPDF y pymupdf4llm: AGPL-3 o comercial. Docling: MIT. Marker: GPL-3. Rich y markdown-it-py: MIT.
 
-# PDF escaneado en espanol: forzar OCR Tesseract
-./.venv/bin/python pdftool.py convert-ai escaneado.pdf --backend docling --ocr on --lang spa --formats md,json
+---
 
-# PDF digital: motor ligero y rapido
-./.venv/bin/python pdftool.py convert-ai digital.pdf --backend pymupdf4llm --formats md,json
-
-# Carpeta recursiva
-./.venv/bin/python pdftool.py convert-ai docs/ --recursive --output-dir docs_convertidos
-
-# Marker, solo si aceptas GPL-3 y dependencias pesadas
-./.venv/bin/python pdftool.py convert-ai paper.pdf --backend marker --formats md,json
-```
-
-Extensiones admitidas por `convert-ai`: `.pdf`, `.docx`, `.pptx`, `.xlsx`, `.html`, `.htm`, `.md`, `.png`, `.jpg`, `.jpeg`, `.tiff`, `.tif`, `.webp`.
-
-## Ejemplo incluido
-
-La carpeta `ejemplo/` contiene un caso real de PDF escaneado y sus resultados:
-
-```text
-ejemplo/
-  7570263-ra-106-2025.pdf
-  7570263-ra-106-2025.txt
-  7570263-ra-106-2025.md
-  7570263-ra-106-2025.json
-```
-
-El TXT se genera con OCR basico. El Markdown y JSON se generan con `convert-ai` usando Docling + Tesseract en espanol, lo que evita el problema de palabras pegadas en PDFs escaneados.
-
-## Comandos frecuentes
-
-```bash
-./.venv/bin/python pdftool.py stamp documento.pdf --signature firma.png -o final.pdf --reverse --preview muestra.png
-./.venv/bin/python pdftool.py number documento.pdf -o numerado.pdf --corner tr --reverse
-./.venv/bin/python pdftool.py sign documento.pdf --signature firma.png -o firmado.pdf --corner br
-./.venv/bin/python pdftool.py merge a.pdf b.pdf -o unido.pdf
-./.venv/bin/python pdftool.py split documento.pdf -o partes -n 10
-./.venv/bin/python pdftool.py extract documento.pdf:1,3-5 -o seleccion.pdf
-./.venv/bin/python pdftool.py insert --host base.pdf --guest anexo.pdf --after 5 -o resultado.pdf
-./.venv/bin/python pdftool.py rotate documento.pdf -o rotado.pdf --degrees 90 --pages 1,3-5
-./.venv/bin/python pdftool.py delete-pages documento.pdf --pages 2,5-7 -o limpio.pdf
-./.venv/bin/python pdftool.py compress documento.pdf -o optimizado.pdf
-./.venv/bin/python pdftool.py watermark documento.pdf --text "CONFIDENCIAL" -o marcado.pdf
-./.venv/bin/python pdftool.py pdf-to-images documento.pdf -o paginas --pages 1-3 --dpi 200
-./.venv/bin/python pdftool.py images-to-pdf foto1.png foto2.jpg -o desde_imagenes.pdf
-./.venv/bin/python pdftool.py totxt documento.pdf -o documento.txt --ocr --lang spa
-./.venv/bin/python pdftool.py files-to-txt carpeta --extensions .docx,.pdf --recursive
-./.venv/bin/python pdftool.py convert-ai documento.pdf --backend auto --formats md,json
-./.venv/bin/python pdftool.py unlock protegido.pdf -o libre.pdf --password "clave"
-./.venv/bin/python pdftool.py protect documento.pdf -o protegido.pdf --password "clave"
-./.venv/bin/python pdftool.py metadata documento.pdf -o final.pdf --title "Expediente" --author "amaru_fo"
-```
-
-## Dependencias
-
-| Bloque | Archivo | Uso |
-|--------|---------|-----|
-| Base | `requirements.txt` | PyMuPDF + Rich |
-| OCR/desbloqueo | `requirements-optional.txt` | `pytesseract`, Pillow y `pikepdf` |
-| IA MIT | `requirements-ai-docling.txt` | `pymupdf4llm` + Docling |
-| IA GPL-3 | `requirements-ai-marker.txt` | Marker PDF |
-
-Instalacion manual posterior:
-
-```bash
-./.venv/bin/python -m pip install -r requirements-optional.txt
-./.venv/bin/python -m pip install -r requirements-ai-docling.txt
-./.venv/bin/python -m pip install -r requirements-ai-marker.txt
-```
-
-## Auditoria
-
-Verificar dependencias:
-
-```bash
-./.venv/bin/python audit_pdftool.py --check-installation
-```
-
-Auditoria funcional en carpeta temporal:
-
-```bash
-./.venv/bin/python audit_pdftool.py
-```
-
-Auditoria con salidas persistentes e IA:
-
-```bash
-./.venv/bin/python audit_pdftool.py --output-dir audit_output --include-ai
-```
-
-## Estructura del proyecto
-
-```text
-ascci.txt                    arte ASCII del banner
-audit_pdftool.py             auditoria funcional y verificacion de dependencias
-ejemplo/                     PDF real y salidas TXT/MD/JSON de referencia
-install_linux.sh             instalador Linux
-install_windows.bat          wrapper del instalador Windows
-install_windows.ps1          instalador Windows principal
-pdftool.py                   CLI principal y menu interactivo
-README.md                    documentacion publica
-requirements.txt             dependencias base
-requirements-optional.txt    OCR y desbloqueo avanzado
-requirements-ai-docling.txt  IA MIT: pymupdf4llm + Docling
-requirements-ai-marker.txt   IA GPL-3: Marker
-run_pdftool.bat              lanzador Windows con instalacion automatica
-run_pdftool.sh               lanzador Linux con instalacion automatica
-```
-
-## Licencias y notas
-
-- Este repositorio contiene codigo propio de amaru_fo.
-- `docling`: MIT.
-- `pymupdf4llm`: MIT, pero usa PyMuPDF.
-- `pymupdf`: AGPL-3/comercial; revisa compatibilidad si distribuyes en contexto comercial.
-- `marker-pdf`: GPL-3. Instalarlo y redistribuirlo puede imponer obligaciones GPL-3.
-- `pikepdf`, `pytesseract` y Pillow tienen licencias propias permisivas o copyleft debil segun paquete.
+Creado por [amaru_fo](https://amarufo.github.io/PAGE-AIP/) · [GitHub](https://github.com/amarufo) · amaruf9523@gmail.com
