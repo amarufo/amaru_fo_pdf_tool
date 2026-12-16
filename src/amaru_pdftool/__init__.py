@@ -3,5 +3,5 @@
 __version__ = "3.0.0"
 APP_NAME = "amaru_fo PDF Tool"
 AUTHOR = "amaru_fo"
-AUTHOR_PAGE = "https://amarufo.github.io/PAGE-AIP/"
+AUTHOR_PAGE = "https://inviertepe.com/"
 REPOSITORY = "https://github.com/amarufo/amaru_fo_pdf_tool"

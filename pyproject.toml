@@ -32,7 +32,7 @@ dev = ["pytest>=8", "ruff>=0.6"]
 pdftool = "amaru_pdftool.cli:main"
 
 [project.urls]
-Homepage = "https://amarufo.github.io/PAGE-AIP/"
+Homepage = "https://inviertepe.com/"
 Repository = "https://github.com/amarufo/amaru_fo_pdf_tool"
 
 [tool.setuptools.dynamic]

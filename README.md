@@ -245,4 +245,4 @@ PyMuPDF y pymupdf4llm: AGPL-3 o comercial. Docling: MIT. Marker: GPL-3. Rich y m
 
 ---
 
-Creado por [amaru_fo](https://amarufo.github.io/PAGE-AIP/) · [GitHub](https://github.com/amarufo) · amaruf9523@gmail.com
+Creado por [amaru_fo](https://inviertepe.com/) · [GitHub](https://github.com/amarufo) · amaruf9523@gmail.com
