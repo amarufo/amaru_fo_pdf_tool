@@ -2,6 +2,11 @@
 # Instalador de amaru_fo PDF Tool para Linux (y macOS). No usa sudo.
 #   ./install.sh
 #   curl -fsSL https://raw.githubusercontent.com/amarufo/amaru_fo_pdf_tool/main/install.sh | bash
+# Con 'source' el script corre dentro de tu terminal y sus 'exit' la cierran: se avisa y se sale sin cerrarla.
+if (return 0 2>/dev/null); then
+    printf '\033[1;31mx\033[0m No uses "source install.sh". Ejecútalo con: ./install.sh\n' >&2
+    return 1
+fi
 set -euo pipefail
 
 ARCHIVE_URL="https://github.com/amarufo/amaru_fo_pdf_tool/archive/refs/heads/main.tar.gz"
